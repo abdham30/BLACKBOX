@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+
+test("the experiment transfers a lesson, supports inspection and resets the workspace", async ({ page, request }) => {
+  const initial = await request.post("/api/demo/reset", { data: { requestId: crypto.randomUUID() } });
+  expect(initial.ok()).toBeTruthy();
+  await initial.text();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  await expect(page.getByLabel("Collective Intelligence Graph")).toBeVisible();
+  await expect(page.getByText("Memory vault is empty", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Presentation mode" }).click();
+  await expect(page.getByRole("button", { name: "Exit presentation" })).toBeVisible();
+  await expect(page.getByLabel("Collective Intelligence Graph")).toBeVisible();
+  await page.getByRole("button", { name: "Exit presentation" }).click();
+  await page.getByRole("button", { name: "Initiate knowledge transfer" }).click();
+  await expect(page.getByRole("button", { name: "Replay knowledge transfer" })).toBeEnabled({ timeout: 60000 });
+  await expect(page.getByText("COLLECTIVE INTELLIGENCE", { exact: true })).toBeVisible();
+  await expect(page.getByText("MEMORY USED", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "View Memory" }).click();
+  await expect(page.getByRole("heading", { name: "Memory Vault" })).toBeVisible();
+  await page.getByLabel("Search experiences").fill("database");
+  await page.locator(".memory-card").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText("Retrieved and cited in decision")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Restart database", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close details" }).click();
+  await page.getByRole("button", { name: "Benchmark Arena", exact: true }).click();
+  await expect(page.getByText("Average execution time", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Run benchmark suite" }).click();
+  await expect(page.getByRole("button", { name: /Incident Comparison Suite/ })).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByText("No benchmark history")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("mobile Agent Arena runs a simulated incident and exposes state changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Agent Arena", exact: true }).click();
+  await page.getByRole("button", { name: "SENTINEL", exact: true }).click();
+  await page.getByText("Match an incident description").click();
+  await page.getByLabel("Incident description").fill("Authentication failures and a traffic surge");
+  await page.getByRole("button", { name: "Match scenario" }).click();
+  await expect(page.getByLabel("Incident scenario")).toHaveValue("traffic-spike");
+  await page.getByRole("switch", { name: "Collective memory" }).click();
+  await page.getByRole("button", { name: "Start execution" }).click();
+  await expect(page.getByText("Final environment", { exact: true })).toBeVisible();
+  await expect(page.getByText("Enable rate limiting", { exact: true })).toBeVisible();
+  await expect(page.getByText("Recovered", { exact: true })).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("button", { name: "Reset arena" }).click();
+  await expect(page.getByText("No execution selected")).toBeVisible();
+});
